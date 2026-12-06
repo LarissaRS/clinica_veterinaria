@@ -20,7 +20,18 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from clinica.db import criar_pool
-from clinica.dto import Tutor, TutorAlteracao, TutorNovo
+from clinica.dto import (
+    AnimalCreate,
+    AnimalResponse,
+    AnimalUpdate,
+    AtendimentoCreate,
+    AtendimentoResponse,
+    EspecieAnimal,
+    SexoAnimal,
+    Tutor,
+    TutorAlteracao,
+    TutorNovo,
+)
 from clinica.erros import (
     DadosInvalidos,
     Duplicidade,
@@ -151,3 +162,57 @@ def atualizar_tutor(
 @app.delete("/tutores/{id}", status_code=204)
 def remover_tutor(id: int, s: S) -> None:
     s.tutores.remover(id)
+
+
+# ------------------------------------------------------------------ animais
+@app.post("/animais", status_code=201)
+def criar_animal(novo: AnimalCreate, s: S) -> AnimalResponse:
+    return s.animais.criar(novo)
+
+
+@app.get("/animais")
+def listar_animais(
+    s: S,
+    tutor_id: Annotated[int | None, Query(gt=0)] = None,
+    especie: EspecieAnimal | None = None,
+    sexo: SexoAnimal | None = None,
+    nome: str | None = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 20,
+    pagina: Annotated[int, Query(ge=1)] = 1,
+) -> list[AnimalResponse]:
+    return s.animais.listar(
+        tutor_id=tutor_id,
+        especie=especie,
+        sexo=sexo,
+        nome=nome,
+        limite=limite,
+        pagina=pagina,
+    )
+
+
+@app.get("/animais/{id}")
+def obter_animal(id: int, s: S) -> AnimalResponse:
+    return s.animais.obter(id)
+
+
+@app.patch("/animais/{id}")
+def atualizar_animal(
+    id: int,
+    alteracao: AnimalUpdate,
+    s: S,
+) -> AnimalResponse:
+    return s.animais.atualizar(id, alteracao)
+
+
+@app.delete("/animais/{id}", status_code=204)
+def remover_animal(id: int, s: S) -> None:
+    s.animais.remover(id)
+
+
+# ------------------------------------------------------------------ atendimentos
+@app.post("/atendimentos", status_code=201)
+def registrar_atendimento(
+    dados: AtendimentoCreate,
+    s: S,
+) -> AtendimentoResponse:
+    return s.atendimentos.registrar(dados)
