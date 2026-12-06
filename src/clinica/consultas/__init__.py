@@ -8,4 +8,4 @@ from importlib.resources import files
 def sql_de(nome: str) -> str:
     # lê clinica/consultas/<nome>.sql uma única vez
     arq = files(__package__).joinpath(nome + ".sql")
-    return arq.read_text(encoding="utf-8")
+    return arq.read_text(encoding="utf-8-sig")
