@@ -1,0 +1,43 @@
+TRABALHO PRÁTICO 3 — CLÍNICA VETERINÁRIA
+DIVISÃO DE TAREFAS DA EQUIPE
+
+======================================================================
+INTEGRANTE 1 — Larissa
+Responsabilidade: Banco de dados, ambiente, infraestrutura, CRUD de Tutor, API FastAPI e Docker
+======================================================================
+- Criação e configuração do repositório GitHub e estrutura inicial do projeto.
+- Configuração do ambiente com uv (pyproject.toml, uv.lock, .python-version, .gitignore, .env.example).
+- Recuperação, adaptação e nomeação de restrições do esquema do TP2 (schema.sql, seed.sql, limpar_dados.sql, remover.sql, permissoes.sql).
+- Configuração da conexão e pool com PostgreSQL via Psycopg 3 (config.py, db.py, banco.py).
+- Implementação completa do CRUD de Tutor (consultas SQL, repositório e serviço).
+- Implementação da API REST com FastAPI (api.py) integrada aos serviços da aplicação.
+- Containerização da aplicação e do banco de dados (Dockerfile, compose.yaml, .dockerignore).
+- Documentação da infraestrutura, API e Docker no README.md.
+
+======================================================================
+INTEGRANTE 2 — [Seu Nome Completo]
+Responsabilidade: Validação Pydantic, CRUD de Animal, transações, tratamento de erros e testes
+======================================================================
+- Implementação dos modelos de validação Pydantic (dto.py) e tradução de mensagens de validação para português (mensagens.py).
+- Implementação do módulo de tratamento e tradução de erros do PostgreSQL (erros.py), cobrindo UNIQUE, FOREIGN KEY, CHECK, registro inexistente e regras de negócio.
+- Implementação completa do CRUD de Animal (consultas SQL parametrizadas, repositório com filtros/paginação/atualização parcial e serviço).
+- Implementação da operação de negócio transacional de registro de atendimento completo (consulta, exames e prescrições em uma única transação com bloqueio FOR UPDATE, regra de limite diário e rollback em falhas).
+- Implementação da suíte de testes automatizados com pytest (conftest.py, test_animal.py, test_transacoes.py, test_erros.py e test_relatorios.py em conjunto com a Integrante 3).
+
+======================================================================
+INTEGRANTE 3 — Sueli
+Responsabilidade: CRUD de Veterinário, relatórios do TP2, VIEW e CLI com argparse
+======================================================================
+- Implementação completa do CRUD de Veterinário (consultas SQL parametrizadas, repositório com filtros/paginação/atualização parcial e serviço).
+- Adaptação das 6 consultas do TP2 e da VIEW vw_resumo_atendimentos para o esquema atualizado do banco.
+- Implementação do relatório obrigatório com LEFT JOIN, GROUP BY e HAVING (rel_veterinarios_atendimentos.sql).
+- Implementação do repositório e serviço de relatórios (repositorios/relatorios.py e servicos/relatorios.py).
+- Desenvolvimento da interface de linha de comando (CLI) com argparse (cli.py) integrada aos serviços de Tutor, Animal, Veterinário, Atendimento transacional e Relatórios.
+- Colaboração nos testes de relatórios e documentação da CLI e dos relatórios no README.md.
+
+======================================================================
+ATIVIDADES COLETIVAS
+======================================================================
+- Integração das camadas (repositórios, serviços, CLI e API).
+- Revisão final dos testes automatizados, requisitos da entrega e README.md.
+- Preparação da apresentação do projeto.
