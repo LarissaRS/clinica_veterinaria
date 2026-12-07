@@ -47,9 +47,7 @@ MENSAGENS = {
 
 def traduzir(erro: errors.Error) -> ErroDominio:
     if isinstance(erro, errors.DataError):
-        return DadosInvalidos(
-            "Dado inválido: " + (erro.diag.message_primary or str(erro))
-        )
+        return DadosInvalidos("Dado inválido: " + (erro.diag.message_primary or str(erro)))
 
     nome = erro.diag.constraint_name or ""
 

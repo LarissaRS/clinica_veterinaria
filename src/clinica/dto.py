@@ -60,6 +60,7 @@ TutorCreate = TutorNovo
 TutorUpdate = TutorAlteracao
 TutorResponse = Tutor
 
+
 # ---------- ANIMAL ----------
 class AnimalCreate(BaseModel):
     model_config = ConfigDict(frozen=True, str_strip_whitespace=True)

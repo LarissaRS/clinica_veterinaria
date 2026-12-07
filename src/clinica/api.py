@@ -89,12 +89,7 @@ def erro_dominio(request: Request, e: ErroDominio):
 @app.exception_handler(psycopg.errors.UndefinedTable)
 def esquema_ausente(request: Request, e: psycopg.errors.UndefinedTable):
     return JSONResponse(
-        {
-            "erros": [
-                "O banco não tem o esquema da aplicação; "
-                "rode: clinica banco criar"
-            ]
-        },
+        {"erros": ["O banco não tem o esquema da aplicação; rode: clinica banco criar"]},
         status_code=503,
     )
 

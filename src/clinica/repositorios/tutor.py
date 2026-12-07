@@ -63,9 +63,7 @@ class TutorRepositorio:
 
     def atualizar(self, id: int, mudancas: dict) -> Tutor | None:
         if not mudancas or mudancas.keys() - EDITAVEIS:
-            raise DadosInvalidos(
-                "Campos invalidos para atualizacao"
-            )
+            raise DadosInvalidos("Campos invalidos para atualizacao")
 
         with self.conn.cursor(row_factory=self.rf) as cur:
             return cur.execute(

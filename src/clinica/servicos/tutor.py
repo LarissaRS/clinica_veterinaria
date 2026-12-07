@@ -41,10 +41,7 @@ class TutorServico:
         pagina: int = 1,
     ) -> list[Tutor]:
         if not 1 <= limite <= LIMITE_MAXIMO or pagina < 1:
-            raise DadosInvalidos(
-                f"Use limite entre 1 e {LIMITE_MAXIMO} "
-                "e pagina a partir de 1"
-            )
+            raise DadosInvalidos(f"Use limite entre 1 e {LIMITE_MAXIMO} e pagina a partir de 1")
 
         with transacao(self.pool) as conn:
             return TutorRepositorio(conn).buscar(
@@ -64,14 +61,10 @@ class TutorServico:
         mudancas = alteracao.model_dump(exclude_unset=True)
 
         if not mudancas:
-            raise DadosInvalidos(
-                "Informe ao menos um campo para atualizar"
-            )
+            raise DadosInvalidos("Informe ao menos um campo para atualizar")
 
         with transacao(self.pool) as conn:
-            tutor = TutorRepositorio(conn).atualizar(
-                id, mudancas
-            )
+            tutor = TutorRepositorio(conn).atualizar(id, mudancas)
 
             if tutor is None:
                 raise NaoEncontrado("Tutor", id)

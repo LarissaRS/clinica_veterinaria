@@ -31,9 +31,7 @@ TABELAS = (
 
 
 def script(nome: str) -> str:
-    return files(__package__).joinpath(
-        "sql", nome
-    ).read_text(encoding="utf-8")
+    return files(__package__).joinpath("sql", nome).read_text(encoding="utf-8")
 
 
 def criar_banco(conninfo: str, nome: str) -> bool:
@@ -60,18 +58,12 @@ def criar_banco(conninfo: str, nome: str) -> bool:
             if existe:
                 raise erro_destino from None
 
-            adm.execute(
-                sql.SQL("CREATE DATABASE {}").format(
-                    sql.Identifier(nome)
-                )
-            )
+            adm.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(nome)))
             return True
 
 
 def esquema_existe(conn: psycopg.Connection) -> bool:
-    return conn.execute(
-        "SELECT to_regclass('public.tutor') IS NOT NULL"
-    ).fetchone()[0]
+    return conn.execute("SELECT to_regclass('public.tutor') IS NOT NULL").fetchone()[0]
 
 
 def criar_esquema(
@@ -83,8 +75,7 @@ def criar_esquema(
         if esquema_existe(conn):
             if not recriar:
                 raise RegraViolada(
-                    "O esquema já existe; use --recriar "
-                    "para apagá-lo e criá-lo de novo"
+                    "O esquema já existe; use --recriar para apagá-lo e criá-lo de novo"
                 )
 
             conn.execute(script("remover.sql"))
@@ -96,31 +87,20 @@ def povoar(conninfo: str, limpar: bool = False) -> int:
     """Carrega os dados de exemplo e retorna o total de tutores."""
     with psycopg.connect(conninfo) as conn, conn.transaction():
         if not esquema_existe(conn):
-            raise RegraViolada(
-                "O esquema não existe; rode antes: "
-                "clinica banco criar"
-            )
+            raise RegraViolada("O esquema não existe; rode antes: clinica banco criar")
 
         tem_dados = sql.SQL(" OR ").join(
-            sql.SQL(
-                "EXISTS (SELECT 1 FROM {})"
-            ).format(sql.Identifier(t))
-            for t in TABELAS
+            sql.SQL("EXISTS (SELECT 1 FROM {})").format(sql.Identifier(t)) for t in TABELAS
         )
 
-        if conn.execute(
-            sql.SQL("SELECT ") + tem_dados
-        ).fetchone()[0]:
+        if conn.execute(sql.SQL("SELECT ") + tem_dados).fetchone()[0]:
             if not limpar:
                 raise RegraViolada(
-                    "O banco já tem dados; use --limpar "
-                    "para substituí-los pelos de exemplo"
+                    "O banco já tem dados; use --limpar para substituí-los pelos de exemplo"
                 )
 
             conn.execute(script("limpar_dados.sql"))
 
         conn.execute(script("seed.sql"))
 
-        return conn.execute(
-            "SELECT count(*) FROM tutor"
-        ).fetchone()[0]
+        return conn.execute("SELECT count(*) FROM tutor").fetchone()[0]
