@@ -1,11 +1,16 @@
 import argparse
 import json
+import os
 import sys
 from dataclasses import asdict, is_dataclass
 from datetime import date
 
+import psycopg
+from psycopg_pool import PoolTimeout
 from pydantic import ValidationError
 
+from clinica.banco import criar_banco, criar_esquema, povoar
+from clinica.config import carregar
 from clinica.db import criar_pool
 from clinica.dto import (
     AnimalCreate,
@@ -48,6 +53,14 @@ def _imprimir(dado) -> None:
 def construir_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="clinica", description="CLI da Clínica Veterinária")
     sub = parser.add_subparsers(dest="recurso", required=True)
+
+    # --- BANCO ---
+    p_banco = sub.add_parser("banco", help="Criar e povoar o banco")
+    sb = p_banco.add_subparsers(dest="acao", required=True)
+    b_criar = sb.add_parser("criar")
+    b_criar.add_argument("--recriar", action="store_true", help="Apaga e recria o esquema")
+    b_povoar = sb.add_parser("povoar")
+    b_povoar.add_argument("--limpar", action="store_true", help="Substitui os dados existentes")
 
     # --- TUTOR ---
     p_tutor = sub.add_parser("tutor", help="Operações de Tutor")
@@ -175,9 +188,21 @@ def construir_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
-    pool = criar_pool(min_size=1)
+    pool = None
 
     try:
+        if args.recurso == "banco":
+            cfg = carregar()
+            if args.acao == "criar":
+                criar_banco(cfg.conninfo, os.environ["PGDATABASE"])
+                criar_esquema(cfg.conninfo, recriar=args.recriar)
+                print("Esquema criado com sucesso.")
+            elif args.acao == "povoar":
+                total = povoar(cfg.conninfo, limpar=args.limpar)
+                print(f"Total de tutores: {total}")
+            return 0
+
+        pool = criar_pool(min_size=1)
         if args.recurso == "tutor":
             srv = TutorServico(pool)
             if args.acao == "criar":
@@ -333,6 +358,15 @@ def main(argv: list[str] | None = None) -> int:
     except (DadosInvalidos, RegraViolada, ErroDominio) as e:
         print(f"Erro: {e}", file=sys.stderr)
         return 5
+    except ValueError as e:
+        print(f"Valor inválido: {e}", file=sys.stderr)
+        return 2
+    except (psycopg.Error, PoolTimeout):
+        print("Erro de banco de dados; confira a conexão e o esquema.", file=sys.stderr)
+        return 1
+    finally:
+        if pool is not None:
+            pool.close()
 
 
 if __name__ == "__main__":
