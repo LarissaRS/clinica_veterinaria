@@ -1,8 +1,3 @@
-"""Servicos relacionados aos tutores.
-
-Adaptado do projeto fbd2026-cli-api do professor Regis Pires.
-"""
-
 from psycopg_pool import ConnectionPool
 
 from clinica.dto import Tutor, TutorAlteracao, TutorNovo
