@@ -1,4 +1,4 @@
--- Execute no banco de destino. A transação é controlada pelo chamador.
+
 CREATE TYPE sexo_animal AS ENUM ('M', 'F');
 
 CREATE TYPE especie_animal AS ENUM ('Cachorro', 'Gato', 'Ave', 'Roedor', 'Réptil', 'Outro');
