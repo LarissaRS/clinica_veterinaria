@@ -11,6 +11,7 @@ Documentação interativa em /docs.
 
 import logging
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Annotated
 
 import psycopg
@@ -31,6 +32,9 @@ from clinica.dto import (
     Tutor,
     TutorAlteracao,
     TutorNovo,
+    VeterinarioCreate,
+    VeterinarioResponse,
+    VeterinarioUpdate,
 )
 from clinica.erros import (
     DadosInvalidos,
@@ -211,3 +215,81 @@ def registrar_atendimento(
     s: S,
 ) -> AtendimentoResponse:
     return s.atendimentos.registrar(dados)
+
+
+# ------------------------------------------------------------------ veterinarios
+@app.post("/veterinarios", status_code=201)
+def criar_veterinario(novo: VeterinarioCreate, s: S) -> VeterinarioResponse:
+    return s.veterinarios.criar(novo)
+
+
+@app.get("/veterinarios")
+def listar_veterinarios(
+    s: S,
+    nome: str | None = None,
+    especialidade: str | None = None,
+    crmv: str | None = None,
+    limite: Annotated[int, Query(ge=1, le=100)] = 20,
+    pagina: Annotated[int, Query(ge=1)] = 1,
+) -> list[VeterinarioResponse]:
+    return s.veterinarios.listar(
+        nome=nome, especialidade=especialidade, crmv=crmv, limite=limite, pagina=pagina
+    )
+
+
+@app.get("/veterinarios/{id}")
+def obter_veterinario(id: int, s: S) -> VeterinarioResponse:
+    return s.veterinarios.obter(id)
+
+
+@app.patch("/veterinarios/{id}")
+def atualizar_veterinario(id: int, dados: VeterinarioUpdate, s: S) -> VeterinarioResponse:
+    return s.veterinarios.atualizar(id, dados)
+
+
+@app.delete("/veterinarios/{id}", status_code=204)
+def remover_veterinario(id: int, s: S) -> None:
+    s.veterinarios.remover(id)
+
+
+# ------------------------------------------------------------------ relatorios
+@app.get("/relatorios/historico-animal")
+def historico_animal(animal_id: Annotated[int, Query(gt=0)], s: S) -> list[dict]:
+    return s.relatorios.historico_animal(animal_id)
+
+
+@app.get("/relatorios/consultas-periodo")
+def consultas_periodo(inicio: date, fim: date, s: S) -> list[dict]:
+    return s.relatorios.consultas_por_veterinario_periodo(inicio, fim)
+
+
+@app.get("/relatorios/exames-solicitados")
+def exames_solicitados(s: S) -> list[dict]:
+    return s.relatorios.tipos_exames_mais_solicitados()
+
+
+@app.get("/relatorios/medicamentos-especialidade")
+def medicamentos_especialidade(
+    especialidade: Annotated[list[str], Query(min_length=1)], s: S
+) -> list[dict]:
+    return s.relatorios.medicamentos_por_especialidade(especialidade)
+
+
+@app.get("/relatorios/frequencia-especie")
+def frequencia_especie(s: S) -> list[dict]:
+    return s.relatorios.frequencia_por_especie_raca()
+
+
+@app.get("/relatorios/medicamentos-prescritos")
+def medicamentos_prescritos(s: S, minimo: Annotated[int, Query(ge=0)] = 2) -> list[dict]:
+    return s.relatorios.medicamentos_mais_prescritos(minimo)
+
+
+@app.get("/relatorios/resumo-atendimentos")
+def resumo_atendimentos(s: S) -> list[dict]:
+    return s.relatorios.resumo_atendimentos()
+
+
+@app.get("/relatorios/veterinarios-atendimentos")
+def veterinarios_atendimentos(s: S, minimo: Annotated[int, Query(ge=0)] = 0) -> list[dict]:
+    return s.relatorios.veterinarios_atendimentos(minimo)

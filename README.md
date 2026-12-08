@@ -49,7 +49,7 @@ PGUSER=admin_clinica
 PGPASSWORD=troque-esta-senha
 ```
 
-A configuração é carregada pelo módulo `config.py`, utilizando Pydantic Settings.
+A configuração é carregada pelo módulo `config.py`, utilizando python-dotenv e a configuração da libpq.
 
 O arquivo `.env.example` serve como modelo de configuração. O arquivo `.env`, que contém as credenciais reais, não é versionado.
 
@@ -76,16 +76,16 @@ As entidades principais dos CRUDs utilizam identificadores gerados pelo banco. A
 
 As restrições PRIMARY KEY, FOREIGN KEY, UNIQUE e CHECK são nomeadas para facilitar a identificação e tradução dos erros de integridade.
 
-Com o servidor disponível e o banco de destino criado, execute:
+Com o servidor disponível, execute (o usuário precisa de CREATEDB se o banco ainda não existir):
 
 ```bash
-uv run python -m clinica.cli banco criar
-uv run python -m clinica.cli banco povoar
+uv run clinica banco criar
+uv run clinica banco povoar
 ```
 
 A criação do esquema ocorre em uma única transação, sem sobrescrever estruturas existentes sem autorização explícita.
 
-O povoamento respeita a ordem das dependências entre tabelas e permite novas execuções sem duplicar os registros.
+O povoamento respeita a ordem das dependências. A CLI recusa povoar um banco que já contém dados. As opções `banco criar --recriar` e `banco povoar --limpar` são destrutivas e devem ser usadas apenas em bancos descartáveis.
 
 Os scripts estão disponíveis em `src/clinica/sql/`.
 
@@ -94,7 +94,7 @@ Os scripts estão disponíveis em `src/clinica/sql/`.
 | schema.sql | Criação das tabelas, restrições, valores padrão e visões |
 | seed.sql | Inserção dos dados de exemplo do TP2 |
 
-O modelo de permissões diferencia os usuários `admin_clinica` e `leitor_clinica`, com permissões administrativas e de leitura, respectivamente.
+O script opcional `permissoes.sql` diferencia `admin_clinica` e `leitor_clinica`. Crie esses papéis previamente e execute o script como administrador no banco de destino; o Docker Compose cria apenas o usuário definido no `.env`.
 
 As senhas reais não fazem parte dos scripts versionados.
 
@@ -108,9 +108,9 @@ O `compose.yaml` configura dois serviços:
 O Dockerfile utiliza o uv para instalar as dependências registradas no `uv.lock`.
 
 ```bash
-docker compose up -d
-docker compose exec app uv run python -m clinica.cli banco criar
-docker compose exec app uv run python -m clinica.cli banco povoar
+docker compose up -d --build
+docker compose exec app clinica banco criar
+docker compose exec app clinica banco povoar
 ```
 
 A API fica disponível em:
@@ -132,7 +132,7 @@ O Docker Compose configura:
 - Comunicação entre os contêineres pela rede interna.
 - Publicação das portas do banco e da API.
 
-Dentro do Docker, a aplicação utiliza `PGHOST=db`. Fora do contêiner, utiliza o endereço definido no `.env`.
+Dentro do Docker, a aplicação utiliza `PGHOST=db` e `PGPORT=5432`. A porta publicada do PostgreSQL é `DOCKER_PGPORT=5433` por padrão. Para executar a aplicação localmente contra esse banco, use `PGHOST=127.0.0.1 PGPORT=5433` antes dos comandos `uv run`. Se o banco já foi inicializado, não repita os comandos de criação e povoamento.
 
 Após alterações no código, reconstrua a imagem:
 
@@ -153,49 +153,51 @@ O `.dockerignore` impede a inclusão de credenciais, ambientes virtuais, caches 
 A aplicação disponibiliza uma interface de linha de comando desenvolvida com argparse.
 
 ```bash
-uv run python -m clinica.cli --help
+uv run clinica --help
 ```
+
+Os IDs dos exemplos são ilustrativos. Para atualizar ou remover, use o ID retornado no cadastro de um registro de teste sem vínculos; não remova dados originais.
 
 ### Tutores
 
 ```bash
-uv run python -m clinica.cli tutor create --nome "Ana Silva"
+uv run clinica tutor criar --nome "Ana Silva"
 
-uv run python -m clinica.cli tutor get 1
+uv run clinica tutor obter 1
 
-uv run python -m clinica.cli tutor list --nome Ana --limite 20 --pagina 1
+uv run clinica tutor listar --nome Ana --limite 20 --pagina 1
 
-uv run python -m clinica.cli tutor update 1 --nome "Ana Souza"
+uv run clinica tutor atualizar 1 --nome "Ana Souza"
 
-uv run python -m clinica.cli tutor delete 1
+uv run clinica tutor remover 1
 ```
 
 ### Animais
 
 ```bash
-uv run python -m clinica.cli animal create --tutor-id 1 --nome Rex --especie Cachorro --sexo M
+uv run clinica animal criar --tutor-id 1 --nome Rex --especie Cachorro --sexo M
 
-uv run python -m clinica.cli animal get 1
+uv run clinica animal obter 1
 
-uv run python -m clinica.cli animal list --limite 20 --pagina 1
+uv run clinica animal listar --limite 20 --pagina 1
 
-uv run python -m clinica.cli animal update 1 --nome Thor
+uv run clinica animal atualizar 1 --nome Thor
 
-uv run python -m clinica.cli animal delete 1
+uv run clinica animal remover 1
 ```
 
 ### Veterinários
 
 ```bash
-uv run python -m clinica.cli veterinario create --nome "Dra. Ana" --crmv "CRMV-CE 1000"
+uv run clinica veterinario criar --nome "Dra. Ana" --crmv "CRMV-CE 1000"
 
-uv run python -m clinica.cli veterinario get 1
+uv run clinica veterinario obter 1
 
-uv run python -m clinica.cli veterinario list
+uv run clinica veterinario listar
 
-uv run python -m clinica.cli veterinario update 1 --especialidade Dermatologia
+uv run clinica veterinario atualizar 1 --especialidade Dermatologia
 
-uv run python -m clinica.cli veterinario delete 1
+uv run clinica veterinario remover 1
 ```
 
 As operações de listagem possuem filtros opcionais e paginação diretamente no banco utilizando LIMIT e OFFSET.
@@ -205,29 +207,31 @@ Os cadastros retornam o identificador gerado, enquanto as atualizações modific
 ### Atendimentos e relatórios
 
 ```bash
-uv run python -m clinica.cli atendimento create --help
+uv run clinica atendimento --help
+uv run clinica atendimento --animal-id 1 --veterinario-id 1 --data 2026-12-01 --motivo Vacina
 
-uv run python -m clinica.cli reports --help
+uv run clinica relatorios --help
 
-uv run python -m clinica.cli reports resumo-atendimentos
+uv run clinica relatorios resumo-atendimentos
 
-uv run python -m clinica.cli reports veterinarios-atendimentos --minimo 0
+uv run clinica relatorios veterinarios-atendimentos --minimo 0
 ```
 
 Exemplo ilustrativo de saída:
 
 ```text
-Tutor cadastrado com sucesso.
-ID: 11
+{
+  "id": 11,
+  "nome": "Ana Silva"
+}
 ```
 
 Exemplo ilustrativo de relatório:
 
 ```text
-Veterinário          Total de consultas
-Dra. Ana             5
-Dr. Carlos           3
-Dra. Mariana         0
+[
+  {"id_veterinario": 1, "nome": "Dra. Ana", "especialidade": "Dermatologia", "total_consultas": 5}
+]
 ```
 
 Códigos de saída:
@@ -235,9 +239,11 @@ Códigos de saída:
 | Código | Significado |
 |---|---|
 | 0 | Operação realizada com sucesso |
-| 1 | Erro de validação ou regra de negócio |
-| 2 | Utilização incorreta dos argumentos |
-| 3 | Banco de dados indisponível |
+| 1 | Erro de banco ou configuração ausente |
+| 2 | Argumentos ou dados de entrada inválidos |
+| 3 | Registro inexistente |
+| 4 | Duplicidade ou conflito de referência |
+| 5 | Dados inválidos ou regra de negócio violada |
 
 ## Execução pela web
 
@@ -270,7 +276,12 @@ O servidor disponibiliza a documentação interativa em:
 | PATCH /veterinarios/{id} | Atualizar veterinário |
 | DELETE /veterinarios/{id} | Excluir veterinário |
 | POST /atendimentos | Registrar atendimento completo |
-| GET /relatorios/{nome} | Executar consulta de negócio |
+| GET /relatorios/historico-animal?animal_id=1 | Histórico de animal |
+| GET /relatorios/consultas-periodo?inicio=2026-01-01&fim=2026-12-31 | Consultas por veterinário no período |
+| GET /relatorios/exames-solicitados | Tipos de exames |
+| GET /relatorios/medicamentos-especialidade?especialidade=Dermatologia | Medicamentos por especialidade |
+| GET /relatorios/frequencia-especie | Frequência por espécie e raça |
+| GET /relatorios/medicamentos-prescritos?minimo=2 | Medicamentos mais prescritos |
 | GET /relatorios/resumo-atendimentos | Consultar a visão |
 | GET /relatorios/veterinarios-atendimentos | Consultar atendimentos por veterinário |
 
@@ -294,10 +305,12 @@ GET /tutores?nome=Ana&limite=20&pagina=1
 |---|---|
 | 200 | Operação realizada com sucesso |
 | 201 | Registro criado |
+| 204 | Exclusão sem conteúdo |
 | 404 | Registro inexistente |
 | 409 | Conflito de dados ou referências |
 | 422 | Dados inválidos ou regra violada |
 | 500 | Erro interno inesperado |
+| 503 | Esquema do banco ausente |
 
 A API utiliza modelos Pydantic para validação das entradas e chama os serviços correspondentes.
 
@@ -357,7 +370,7 @@ O registro completo de um atendimento veterinário envolve:
 
 O serviço valida os dados, verifica a existência dos registros relacionados e aplica as regras de negócio antes de executar as inserções.
 
-Todas as alterações são realizadas dentro de uma única transação.
+Todas as alterações são realizadas dentro de uma única transação. O serviço bloqueia o veterinário com `FOR UPDATE` e limita o atendimento a cinco consultas por dia para cada profissional.
 
 O COMMIT confirma o atendimento completo.
 
@@ -396,7 +409,13 @@ uv run ruff check .
 
 Os testes utilizam Pytest e HTTPX, com um PostgreSQL real separado do banco de desenvolvimento.
 
-Antes de executar os testes de integração, configure as credenciais de um banco exclusivo para testes.
+Os testes criam um banco temporário aleatório e o removem ao final. Use um servidor de desenvolvimento/testes com um usuário autorizado a criar e excluir bancos. Com o PostgreSQL do Compose iniciado, execute:
+
+```bash
+PGHOST=127.0.0.1 PGPORT=5433 uv run pytest -q
+```
+
+A suíte não deve ser executada em um servidor de produção.
 
 A suíte contempla:
 
@@ -414,7 +433,7 @@ A suíte contempla:
 - Consultas e relatórios.
 - Execução bem-sucedida de transações.
 - ROLLBACK em caso de falha.
-- Funcionamento da API e da CLI.
+- Integração HTTP da API com os serviços. A CLI pode ser verificada com `uv run clinica --help` e `uv run clinica tutor listar`.
 
 O teste de atomicidade provoca uma falha após pelo menos uma inserção e verifica que nenhum registro parcial permanece no banco.
 
@@ -433,7 +452,7 @@ clinica_veterinaria/
 ├── .dockerignore
 ├── compose.yaml
 ├── README.md
-├── divisao_tarefas.txt
+├── divis_o_de_tarefas.txt
 ├── src/
 │   └── clinica/
 │       ├── __init__.py
@@ -466,7 +485,7 @@ clinica_veterinaria/
 │       │   ├── animal.py
 │       │   ├── veterinario.py
 │       │   ├── atendimento.py
-│       │   └── relatorio.py
+│       │   └── relatorios.py
 │       ├── servicos/
 │       │   ├── __init__.py
 │       │   ├── base.py
@@ -474,20 +493,20 @@ clinica_veterinaria/
 │       │   ├── animal.py
 │       │   ├── veterinario.py
 │       │   ├── atendimento.py
-│       │   └── relatorio.py
+│       │   └── relatorios.py
 │       └── sql/
 │           ├── schema.sql
-│           └── seed.sql
+│           ├── seed.sql
+│           ├── remover.sql
+│           ├── limpar_dados.sql
+│           └── permissoes.sql
 └── tests/
     ├── conftest.py
-    ├── test_tutor.py
     ├── test_animal.py
-    ├── test_veterinario.py
     ├── test_transacoes.py
     ├── test_erros.py
     ├── test_relatorios.py
-    ├── test_api.py
-    └── test_cli.py
+    └── test_api.py
 ```
 
 ## Requisitos da etapa final atendidos
@@ -504,7 +523,7 @@ clinica_veterinaria/
 | 8. CRUD de três entidades | Tutor, Animal e Veterinário |
 | 9. Operação transacional | Serviço de atendimento |
 | 10. Tradução dos erros | erros.py e mensagens.py |
-| 11. Validação Pydantic | dto.py e validacao.py |
+| 11. Validação Pydantic | dto.py e mensagens.py |
 | 12. Separação de camadas | Apresentação, serviços e repositórios |
 | 13. Consultas e VIEW do TP2 | consultas/ e módulos de relatório |
 | 14. LEFT JOIN, GROUP BY e HAVING | Relatório de veterinários e atendimentos |

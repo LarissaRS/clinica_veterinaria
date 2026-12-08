@@ -13,6 +13,9 @@ dependencies = [
     "uvicorn>=0.55.0",
 ]
 
+[project.scripts]
+clinica = "clinica.cli:main"
+
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
